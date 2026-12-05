@@ -10,7 +10,7 @@ Built by **The Minions** for the **ATOX × TAMAPUSC Malaysia AI Hackathon 2026**
 
 | | |
 |---|---|
-| 🌐 **Website** | *added after deployment* |
+| 🌐 **Website** | **[signwave-orpin.vercel.app](https://signwave-orpin.vercel.app)** |
 | 🎬 **Demo video** | *coming soon* |
 
 ## What is in this repository
