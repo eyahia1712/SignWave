@@ -298,7 +298,7 @@
   <section id="how">
     <div class="shell">
       <p class="micro rv">How it works</p>
-      <h2 class="nx-h2 rv">Your hands make the sign. SignWave finds the words, says them out loud, and <span class="hl">signs the reply back.</span></h2>
+      <h2 class="nx-h2 rv">Your hands make the sign. SignWave finds the words...</h2>
       <div class="cards" id="howcards">
         <article class="card rv">
           <div class="body">
@@ -315,7 +315,6 @@
             <p class="num"><span data-count="24">24</span> <small>signs</small></p>
             <p class="desc">everyday signs recognised from hand shape, no training needed</p>
             <div class="signgrid" aria-hidden="true"><span class="on" style="transition-delay:0ms">HELLO</span><span class="on" style="transition-delay:40ms">THANK-YOU</span><span class="" style="transition-delay:80ms">PLEASE</span><span class="" style="transition-delay:120ms">YES</span><span class="" style="transition-delay:160ms">NO</span><span class="" style="transition-delay:200ms">OK</span><span class="" style="transition-delay:240ms" title="I-LOVE-YOU">I-LOVE-U</span><span class="" style="transition-delay:280ms">WAIT</span><span class="" style="transition-delay:320ms">YOU</span><span class="" style="transition-delay:360ms">ME</span><span class="" style="transition-delay:400ms">SEE</span><span class="on" style="transition-delay:440ms">WATER</span><span class="" style="transition-delay:480ms">CALL</span><span class="" style="transition-delay:520ms">LATER</span><span class="" style="transition-delay:560ms">SORRY</span><span class="" style="transition-delay:600ms">EAT</span><span class="" style="transition-delay:640ms">SLOW</span><span class="on" style="transition-delay:680ms">DOCTOR</span><span class="on" style="transition-delay:720ms">HELP</span><span class="" style="transition-delay:760ms">WHAT</span><span class="on" style="transition-delay:800ms">PAIN</span><span class="" style="transition-delay:840ms">STOP</span><span class="" style="transition-delay:880ms">FRIEND</span><span class="" style="transition-delay:920ms">FOUR</span></div>
-            <p class="legend">orange = signs used most at a clinic</p>
           </div>
           <p class="src">The 24 signs in our prototype recogniser</p>
         </article>
@@ -327,7 +326,6 @@
             <div class="lat" aria-hidden="true">
               <div class="latbar"><span></span><span></span><span></span><span></span></div>
               <div class="latkey"><span><b style="background:#26BDE2"></b>see</span><span><b style="background:#2F6BFF"></b>recognise</span><span><b style="background:#FD9D24"></b>AI sentence</span><span><b style="background:#E5243B"></b>voice</span></div>
-              <p class="latnote">stages shown as an illustration</p>
             </div>
           </div>
           <p class="src">Measured on our prototype, Nov 2026</p>
@@ -343,7 +341,6 @@
               <div class="lrow"><em>中文</em><span>&ldquo;我很痛。&rdquo;</span></div>
               <div class="lrow"><em>தமிழ்</em><span>&ldquo;எனக்கு வலிக்கிறது.&rdquo;</span></div>
             </div>
-            <p class="back"><b>BACK</b> their spoken reply appears as signs and captions</p>
           </div>
           <p class="src">Two-way: sign → voice, voice → sign</p>
         </article>
@@ -364,7 +361,7 @@
       <a class="brand" href="#top"><img src="assets/logo.svg" alt=""><span>SignWave</span></a>
       <div class="flinks"><a href="#about">About</a><a href="#features">Features</a><a href="#how">How It Works</a><a href="#demo">Demo</a><a href="https://github.com/eyahia1712" target="_blank" rel="noopener">GitHub</a></div>
     </div>
-    <p class="fine">© 2026 SignWave · The Minions · ATOX × TAMAPUSC Malaysia AI Hackathon 2026. Built on ESP-Mosaico by Espressif; device and hardware photos adapted from Espressif’s ESP-Mosaico product images. The person on screen is AI-generated.</p>
+    <p class="fine">© 2026 SignWave · ATOX × TAMAPUSC Malaysia AI Hackathon 2026</p>
   </div>
 </footer>
 
@@ -372,7 +369,9 @@
   const slides=[...document.querySelectorAll('.slide')], dots=[...document.querySelectorAll('.dots button:not(.pp)')], pp=document.getElementById('pp');
   let i=0,t=null,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   const go=n=>{slides[i].classList.remove('on');dots[i].classList.remove('on');i=(n+slides.length)%slides.length;slides[i].classList.add('on');dots[i].classList.add('on')};
-  const run=()=>{clearInterval(t);if(playing)t=setInterval(()=>go(i+1),5000);pp.classList.toggle('playing',playing);pp.setAttribute('aria-label',playing?'Pause slideshow':'Play slideshow')};
+  const hold=()=>i===0?10000:5000;
+  const next=()=>{clearTimeout(t);if(playing)t=setTimeout(()=>{go(i+1);next()},hold())};
+  const run=()=>{next();pp.classList.toggle('playing',playing);pp.setAttribute('aria-label',playing?'Pause slideshow':'Play slideshow')};
   dots.forEach((d,n)=>d.addEventListener('click',()=>{go(n);run()}));
   pp.addEventListener('click',()=>{playing=!playing;run()});
   run();
