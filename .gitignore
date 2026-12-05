@@ -1,0 +1,10 @@
+.DS_Store
+.vercel
+# not used by the site (kept locally only)
+assets/team/
+assets/logo-mark.svg
+assets/logo-wordmark.svg
+assets/hero-hand-crop.jpg
+assets/device-front.jpg
+src/girl-signing-preview-200.png
+src/logo-hand-old.svg
