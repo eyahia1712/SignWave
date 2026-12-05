@@ -133,6 +133,9 @@
   .tag3d.l{right:calc(50% + 250px);text-align:right}
   .load3d{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);font-size:14px;color:#8a8a8a;transition:opacity .4s}
   #inside.ready .load3d,#inside.no3d .load3d{opacity:0}
+  #inside-frames{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #inside.frames #inside-canvas{display:none}
+  #inside.frames .load3d{opacity:0}
   #inside.no3d{height:auto}#inside.no3d .stage{position:relative;height:auto;padding-bottom:40px}
   #inside.no3d .tag3d{position:static;opacity:1!important;transform:none!important;width:auto;max-width:560px;margin:14px auto 0;text-align:left}
   #inside.no3d .tagwrap{padding:150px 20px 0}
@@ -324,6 +327,94 @@
     </div>
   </section>
 
+
+<script>
+/* Fallback for browsers without WebGL 2 (or if the 3D module cannot start):
+   play pre-rendered frames of the same 3D scene, driven by scroll, so everyone sees the device open. */
+(function () {
+  var sec = document.getElementById('inside'); if (!sec) return;
+  var stage = sec.querySelector('.stage');
+  var labels = [].slice.call(sec.querySelectorAll('.tag3d'));
+  var N = 48, started = false;
+  // label heights when fully open, as a fraction of the frame height (measured from the 3D scene)
+  var LABEL_Y = {"Screen":0.248,"Shell":0.392,"CameraModule":0.51,"Coreboard":0.53,"Baseboard":0.655};
+  function hasWebGL2() {
+    try { var c = document.createElement('canvas'); return !!(window.WebGL2RenderingContext && c.getContext('webgl2')); }
+    catch (e) { return false; }
+  }
+  function start() {
+    if (started) return; started = true;
+    sec.classList.remove('no3d'); sec.classList.add('frames'); sec.classList.add('ready');
+    var cv0 = document.getElementById('inside-canvas'); if (cv0) cv0.style.display = 'none';
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var cv = document.createElement('canvas'); cv.id = 'inside-frames';
+    stage.insertBefore(cv, stage.firstChild.nextSibling);
+    var ctx = cv.getContext('2d');
+    var set = null, imgs = [], W = 1, H = 1, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var target = reduce ? 1 : 0, open = target, dirty = true, last = 0;
+    function pad(i) { return (i < 10 ? '0' : '') + i; }
+    function load(s) {
+      set = s; imgs = [];
+      for (var i = 0; i < N; i++) {
+        var im = new Image(); im.onload = function () { dirty = true; };
+        im.src = 'assets/3d/frames/' + s + '_' + pad(i) + '.webp'; imgs.push(im);
+      }
+    }
+    function size() {
+      W = stage.clientWidth; H = stage.clientHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      var s = W < 760 ? 'm' : 'd'; if (s !== set) load(s);
+      dirty = true;
+    }
+    function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+    function ease(x) { return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+    function readScroll() {
+      if (reduce) return;
+      var r = sec.getBoundingClientRect(), span = sec.offsetHeight - innerHeight;
+      target = ease(clamp((clamp(-r.top / span) - .06) / .62));
+    }
+    var box = { x: 0, y: 0, w: 1, h: 1 };
+    function draw(im, a) {
+      if (!im || !im.complete || !im.naturalWidth) return false;
+      var sc = Math.min(W / im.naturalWidth, H / im.naturalHeight);
+      box.w = im.naturalWidth * sc; box.h = im.naturalHeight * sc; box.x = (W - box.w) / 2; box.y = (H - box.h) / 2;
+      ctx.globalAlpha = a; ctx.drawImage(im, box.x * dpr, box.y * dpr, box.w * dpr, box.h * dpr); return true;
+    }
+    function nearestLoaded(i) {
+      for (var d = 0; d < N; d++) {
+        if (imgs[i - d] && imgs[i - d].complete && imgs[i - d].naturalWidth) return imgs[i - d];
+        if (imgs[i + d] && imgs[i + d].complete && imgs[i + d].naturalWidth) return imgs[i + d];
+      }
+      return null;
+    }
+    function frame(now) {
+      requestAnimationFrame(frame);
+      var dt = Math.min(.05, ((now || 0) - last) / 1000); last = now || 0;
+      readScroll();
+      var before = open; open += (target - open) * (1 - Math.exp(-dt * 7.5));
+      if (Math.abs(open - before) > 1e-5) dirty = true;
+      if (!dirty) return; dirty = false;
+      sec.setAttribute('data-open', open.toFixed(3));
+      var idx = open * (N - 1), i0 = Math.floor(idx), f = idx - i0;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+      if (!draw(imgs[i0], 1)) draw(nearestLoaded(i0), 1);
+      if (f > .01) draw(imgs[i0 + 1], f);
+      ctx.globalAlpha = 1;
+      var show = clamp((open - .62) / .3);
+      for (var k = 0; k < labels.length; k++) {
+        var el = labels[k], y = LABEL_Y[el.dataset.part];
+        el.style.opacity = show.toFixed(3);
+        if (W < 760 || y == null) { el.style.transform = 'none'; continue; }
+        el.style.transform = 'translate3d(0,' + (box.y + y * box.h).toFixed(1) + 'px,0) translateY(-50%)';
+      }
+    }
+    addEventListener('resize', size); size(); requestAnimationFrame(frame);
+  }
+  if (!hasWebGL2()) start();
+  addEventListener('sw3d-fallback', start);
+  setTimeout(function () { if (!window.__sw3dRunning && !sec.classList.contains('ready')) start(); }, 5000);
+})();
+</script>
   <section class="sec" id="problem">
     <div class="wrap">
       <h2 class="h2 rv">A Deaf Person Should Not Have to Wait to Say “I Need a Doctor”</h2>

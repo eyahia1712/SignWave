@@ -7,7 +7,10 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import Lenis from './vendor/lenis/lenis.mjs';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const FORCE = new URLSearchParams(location.search).get('open');   // test hook: ?open=0..1
+const Q = new URLSearchParams(location.search);
+const FORCE = Q.get('open');          // test hook: ?open=0..1
+const CAPTURE = Q.has('capture');      // used to record the fallback frames
+window.__sw3dRunning = true;           // tells the fallback script the 3D module started
 
 // ------------------------------------------------------------ smooth page scrolling
 let lenis = null;
@@ -24,13 +27,18 @@ const canvas = document.getElementById('inside-canvas');
 const stage = section.querySelector('.stage');
 const labels = [...section.querySelectorAll('.tag3d')];
 
+// If 3D cannot run here, hand over to the pre-rendered frames (see the inline script in index.html)
+const fallback = () => { window.__sw3dRunning = false; dispatchEvent(new Event('sw3d-fallback')); };
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: !CAPTURE, preserveDrawingBuffer: CAPTURE, powerPreference: 'high-performance' });
+  if (!renderer.getContext()) throw new Error('no WebGL context');
 } catch (e) {
-  section.classList.add('no3d');
+  fallback();
   throw e;
 }
+if (CAPTURE) renderer.setClearColor(0xffffff, 1);
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fallback(); });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -91,7 +99,7 @@ new GLTFLoader().load('assets/3d/mosaico.glb', (gltf) => {
   ready = true;
   section.classList.add('ready');
   resize(); dirty = true;
-}, undefined, () => section.classList.add('no3d'));
+}, undefined, fallback);
 
 // ------------------------------------------------------------ scroll -> openness (smoothed)
 let target = FORCE !== null ? +FORCE : (reduce ? 1 : 0), open = target, dirty = true, visible = FORCE !== null;
@@ -134,7 +142,7 @@ function frame(now) {
   const before = open;
   open += (target - open) * k;
   if (Math.abs(open - before) > 1e-5) dirty = true;
-  if (!ready || !visible || !dirty) return;
+  if (!ready || !visible || !dirty || section.classList.contains('frames')) return;
   dirty = false;
 
   // parts
@@ -168,6 +176,7 @@ function frame(now) {
     v.project(camera);
     placed[el.classList.contains('l') ? 'l' : 'r'].push({ el, y: (-v.y * 0.5 + 0.5) * H });
   }
+  if (CAPTURE) document.body.dataset.labels = JSON.stringify(Object.fromEntries(Object.entries(placed).map(([k, l]) => [k, l.map((o) => [o.el.dataset.part, +(o.y / H).toFixed(4)])])));
   if (narrow()) {  // phones: labels sit in a list under the model
     for (const el of labels) { el.style.transform = 'none'; el.style.opacity = show.toFixed(3); }
     return;
